@@ -13,21 +13,29 @@ import { OrdersModule } from './modules/orders/orders.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import databaseConfig from './config/database.config';
+import jwtConfig from './config/jwt.config';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { RolesGuard } from './common/guards/roles.guard';
+import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    // Registering the configuration modules globally so that any component can query database or jwt options.
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [databaseConfig, jwtConfig],
+    }),
+    // TypeOrmModule connects dynamically using the 'database' config namespace.
+    // 'synchronize' is set to false because we are running in a production-grade manner, 
+    // relying strictly on TypeORM migrations to control schema updates.
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        type: 'postgres',
-        host: configService.get<string>('DATABASE_HOST'),
-        port: configService.get<number>('DATABASE_PORT'),
-        username: configService.get<string>('DATABASE_USER'),
-        password: configService.get<string>('DATABASE_PASSWORD'),
-        database: configService.get<string>('DATABASE_NAME'),
+        ...configService.get('database'),
         autoLoadEntities: true,
-        synchronize: true,
+        synchronize: false,
       }),
     }),
     UsersModule,
@@ -42,6 +50,23 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     AdminModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // Register JwtAuthGuard globally. It will execute first and authenticate the user.
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
+    // Register RolesGuard globally. It will execute second and verify authorization permissions.
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
+    },
+    // Register LoggingInterceptor globally to track response metrics and method latency.
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: LoggingInterceptor,
+    },
+  ],
 })
 export class AppModule {}

@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ecommerce-db
+    restart: always
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_DB: ecommerce_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: yourpassword
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ecommerce_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ecommerce-api
+    restart: always
+    ports:
+      - '3000:3000'
+    environment:
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: yourpassword
+      DATABASE_NAME: ecommerce_db
+      JWT_ACCESS_SECRET: super-secret-access-key-12345!
+      JWT_ACCESS_EXPIRES_IN: 15m
+      JWT_REFRESH_SECRET: super-secret-refresh-key-67890!
+      JWT_REFRESH_EXPIRES_IN: 7d
+      PORT: 3000
+    depends_on:
+      db:
+        condition: service_healthy
+    # Run migrations using the compiled JavaScript files before starting the API server
+    command: sh -c "npx typeorm migration:run -d dist/database/data-source.js && node dist/main.js"
+
+volumes:
+  pgdata:
+    driver: local

@@ -1,98 +1,395 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Production-Grade E-Commerce API (NestJS)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A high-performance, containerized, production-grade e-commerce backend built with NestJS, TypeScript, PostgreSQL, TypeORM, and JWT authentication. 
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## ⚡ Features & Architecture
+- **Catalog Management**: Hierarchical categories (self-referencing parent/child trees) and multi-variant product SKU configurations.
+- **Transactional Checkout with Pessimistic Locking**: Prevents double-selling/over-selling of stock by locking the inventory record (`pessimistic_write`) within database transactions.
+- **Global Logging Interceptor**: Tracks HTTP methods, path routes, client IPs, caller emails, status codes, and execution latencies in milliseconds.
+- **Global Validation & Type Coercion**: Automatically sanitizes payloads and converts raw string parameters to matching primitives (e.g. string numbers in query params to integer types).
+- **Interactive Swagger Docs**: Generates complete interactive OpenAPI listings mapped to `/api/docs`.
+- **Role-Based Access Controls (RBAC)**: Global guards authenticate user JWT claims and enforce endpoint access policies.
+- **Containerized Stack**: Ready-to-go Docker and Docker Compose environment.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+---
 
-## Project setup
+## 🚀 Local Setup & Installation
 
-```bash
-$ npm install
-```
+### Option 1: Running with Docker Compose (Recommended)
+This option fires up both a Postgres database container and the NestJS application container, automatically running all migrations on boot.
 
-## Compile and run the project
+1. **Verify Docker Status**:
+   Ensure Docker is running on your machine.
+2. **Launch Stack**:
+   Run the following command in the root folder:
+   ```bash
+   docker compose up --build -d
+   ```
+3. **Verify API Access**:
+   The NestJS server will start on port `3000`. You can access the interactive Swagger documentation at:
+   [http://localhost:3000/api/docs](http://localhost:3000/api/docs)
 
-```bash
-# development
-$ npm run start
+---
 
-# watch mode
-$ npm run start:dev
+### Option 2: Running Locally without Docker
+To run locally, you need a running PostgreSQL server on port `5432`.
 
-# production mode
-$ npm run start:prod
-```
+1. **Configure Environment Variables**:
+   Create a `.env` file at the root of the project by copying the example:
+   ```bash
+   cp .env.example .env
+   ```
+   Update the database username, password, and secrets as necessary inside `.env`.
 
-## Run tests
+2. **Install Dependencies**:
+   ```bash
+   npm install
+   ```
 
-```bash
-# unit tests
-$ npm run test
+3. **Execute Database Migrations**:
+   We strictly use TypeORM migrations. Run them using the CLI:
+   ```bash
+   # Run local database migrations
+   npx typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts
+   ```
 
-# e2e tests
-$ npm run test:e2e
+4. **Run the Server**:
+   ```bash
+   # Development watch mode
+   npm run start:dev
 
-# test coverage
-$ npm run test:cov
-```
+   # Production build
+   npm run build
+   npm run start:prod
+   ```
 
-## Deployment
+5. **Run the Test Suite**:
+   ```bash
+   npm run test
+   ```
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+---
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## 📖 API Documentation Reference
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+All requests that are guarded require the header: `Authorization: Bearer <JWT_ACCESS_TOKEN>`.
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+---
 
-## Resources
+### 1. Authentication (`/auth`)
 
-Check out a few resources that may come in handy when working with NestJS:
+* **`POST /auth/register`** (Public)
+  * **Description**: Create a new user account.
+  * **Request Body** (`RegisterDto`):
+    ```json
+    {
+      "email": "user@example.com",
+      "password": "securepassword123"
+    }
+    ```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+* **`POST /auth/login`** (Public)
+  * **Description**: Authenticate credentials. Returns Access Token (15m expiration) and Refresh Token (7d expiration).
+  * **Request Body** (`LoginDto`):
+    ```json
+    {
+      "email": "user@example.com",
+      "password": "securepassword123"
+    }
+    ```
 
-## Support
+* **`POST /auth/refresh`** (Public)
+  * **Description**: Refresh an expired access token using a valid refresh token.
+  * **Request Body** (`RefreshTokenDto`):
+    ```json
+    {
+      "refreshToken": "<refresh_token_string>"
+    }
+    ```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+* **`POST /auth/logout`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Terminate the current session. Clears the refresh token hash from the database.
 
-## Stay in touch
+---
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+### 2. User Management (`/users`)
 
-## License
+* **`POST /users`** (Guarded: `JwtAuthGuard`, `RolesGuard` - Admin Only)
+  * **Description**: Create a user profile directly with credentials.
+  * **Request Body** (`CreateUserDto`):
+    ```json
+    {
+      "email": "another@example.com",
+      "password": "anotherpassword"
+    }
+    ```
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+---
+
+### 3. Catalog Categories (`/categories`)
+
+* **`POST /categories`** (Guarded: `JwtAuthGuard`, `RolesGuard` - Admin Only)
+  * **Description**: Add a new category.
+  * **Request Body** (`CreateCategoryDto`):
+    ```json
+    {
+      "name": "Electronics",
+      "slug": "electronics", // Optional (auto-generated from name if omitted)
+      "description": "Electronic gadgets and appliances", // Optional
+      "parentId": "d7b322a3-2c1b-4158-b610-ea5f2a1b94d1" // Optional UUID v4
+    }
+    ```
+
+* **`GET /categories`** (Public)
+  * **Description**: Fetch all categories formatted as a hierarchical category tree.
+
+* **`GET /categories/:id`** (Public)
+  * **Description**: Fetch category details by ID.
+
+* **`GET /categories/slug/:slug`** (Public)
+  * **Description**: Fetch category details by slug.
+
+* **`PATCH /categories/:id`** (Guarded: `JwtAuthGuard`, `RolesGuard` - Admin Only)
+  * **Description**: Update category details.
+  * **Request Body** (`UpdateCategoryDto`):
+    ```json
+    {
+      "name": "Laptops & Accessories",
+      "slug": "laptops-accessories", // Optional
+      "description": "Laptops, notebooks, and peripherals", // Optional
+      "parentId": null // Optional
+    }
+    ```
+
+* **`DELETE /categories/:id`** (Guarded: `JwtAuthGuard`, `RolesGuard` - Admin Only)
+  * **Description**: Delete a category.
+
+---
+
+### 4. Product Catalog (`/products`)
+
+* **`POST /products`** (Guarded: `JwtAuthGuard`, `RolesGuard` - Admin Only)
+  * **Description**: Create a product and populate its variants and stock levels.
+  * **Request Body** (`CreateProductDto`):
+    ```json
+    {
+      "name": "Smart Watch",
+      "slug": "smart-watch", // Optional
+      "description": "A premium health-tracking smartwatch", // Optional
+      "categoryId": "d7b322a3-2c1b-4158-b610-ea5f2a1b94d1", // Optional UUID v4
+      "variants": [
+        {
+          "sku": "SMART-WATCH-BLACK",
+          "name": "Black Edition",
+          "price": 199.99,
+          "stock": 50 // Optional (defaults to 0)
+        }
+      ]
+    }
+    ```
+
+* **`GET /products`** (Public)
+  * **Description**: List products with filters and search tools.
+  * **Query Parameters** (`GetProductsQueryDto`):
+    * `search` (string, optional): Searches product titles or description.
+    * `categoryId` (UUID, optional): Filter by category.
+    * `minPrice` (number, optional): Min price filter.
+    * `maxPrice` (number, optional): Max price filter.
+    * `page` (number, optional, default: `1`): Pagination page.
+    * `limit` (number, optional, default: `10`, max: `100`): Items per page.
+    * `sortBy` (string, optional, default: `createdAt`): Sort by `name`, `price`, or `createdAt`.
+    * `sortOrder` (string, optional, default: `DESC`): Sort order `ASC` or `DESC`.
+
+* **`GET /products/:id`** (Public)
+  * **Description**: Fetch product by ID.
+
+* **`GET /products/slug/:slug`** (Public)
+  * **Description**: Fetch product by slug.
+
+* **`PATCH /products/:id`** (Guarded: `JwtAuthGuard`, `RolesGuard` - Admin Only)
+  * **Description**: Update product metadata.
+  * **Request Body** (`UpdateProductDto`):
+    ```json
+    {
+      "name": "Smart Watch Series 2",
+      "slug": "smart-watch-series-2", // Optional
+      "description": "Upgraded tracking capabilities", // Optional
+      "categoryId": "d7b322a3-2c1b-4158-b610-ea5f2a1b94d1", // Optional
+      "isActive": true // Optional
+    }
+    ```
+
+* **`DELETE /products/:id`** (Guarded: `JwtAuthGuard`, `RolesGuard` - Admin Only)
+  * **Description**: Delete a product.
+
+---
+
+### 5. Inventory Management (`/inventory`)
+
+* **`GET /inventory/:variantId`** (Guarded: `JwtAuthGuard`, `RolesGuard` - Admin Only)
+  * **Description**: Retrieve stock metrics (physical quantity, reserved quantity, net quantity available) of a variant.
+
+* **`PATCH /inventory/:variantId/stock`** (Guarded: `JwtAuthGuard`, `RolesGuard` - Admin Only)
+  * **Description**: Replenish or adjust variant inventory stock.
+  * **Request Body** (`UpdateStockDto`):
+    * *Option A (Absolute)*: Set quantity directly.
+      ```json
+      {
+        "quantity": 100
+      }
+      ```
+    * *Option B (Relative)*: Adjust stock up or down.
+      ```json
+      {
+        "adjustment": -15
+      }
+      ```
+
+---
+
+### 6. User Shipping Addresses (`/addresses`)
+
+* **`POST /addresses`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Add a new shipping address.
+  * **Request Body** (`CreateAddressDto`):
+    ```json
+    {
+      "fullName": "John Doe",
+      "phone": "+1234567890",
+      "streetAddress": "123 Main St, Apt 4B",
+      "city": "New York",
+      "state": "NY",
+      "postalCode": "10001",
+      "country": "USA",
+      "isDefault": true // Optional
+    }
+    ```
+
+* **`GET /addresses`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Fetch all shipping addresses for the logged-in user.
+
+* **`GET /addresses/:id`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Fetch specific address details (verifies user ownership).
+
+* **`PATCH /addresses/:id`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Update address details (verifies user ownership).
+  * **Request Body** (`UpdateAddressDto`):
+    ```json
+    {
+      "fullName": "John H. Doe",
+      "phone": "+1987654321", // Optional
+      "streetAddress": "456 Oak Rd", // Optional
+      "isDefault": false // Optional
+    }
+    ```
+
+* **`DELETE /addresses/:id`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Delete address (verifies user ownership).
+
+---
+
+### 7. Shopping Cart (`/cart`)
+
+* **`GET /cart`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Fetch active shopping cart. Automatically instantiates an empty cart if none is present.
+
+* **`POST /cart/items`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Add a variant item to the cart (validates available stock).
+  * **Request Body** (`AddCartItemDto`):
+    ```json
+    {
+      "variantId": "e2b322a3-2c1b-4158-b610-ea5f2a1b94d2",
+      "quantity": 2
+    }
+    ```
+
+* **`PATCH /cart/items/:id`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Adjust quantity of an item in the cart (validates available stock).
+  * **Request Body** (`UpdateCartItemDto`):
+    ```json
+    {
+      "quantity": 5
+    }
+    ```
+
+* **`DELETE /cart/items/:id`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Remove an item from the cart.
+
+* **`DELETE /cart`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Empty the entire shopping cart.
+
+---
+
+### 8. Wishlist (`/wishlist`)
+
+* **`POST /wishlist/:productId`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Add a product to the user's wishlist (idempotent, prevents duplicates).
+
+* **`GET /wishlist`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Retrieve all products in the user's wishlist.
+
+* **`DELETE /wishlist/:productId`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Remove a product from the wishlist.
+
+---
+
+### 9. Orders & Checkout (`/orders`)
+
+* **`POST /orders/checkout`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Place an order using items inside the user's cart (performs transaction-safe, pessimistic-lock checkouts to prevent overselling, saves shipping address details in JSONB, and clears the cart).
+  * **Request Body** (`CheckoutDto`):
+    ```json
+    {
+      "addressId": "c8b322a3-2c1b-4158-b610-ea5f2a1b94d5",
+      "paymentMethod": "COD" // Optional (default: COD)
+    }
+    ```
+
+* **`GET /orders`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Retrieve all orders placed by the user.
+
+* **`GET /orders/:id`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Fetch specific order details (verifies user ownership).
+
+* **`PATCH /orders/:id/cancel`** (Guarded: `JwtAuthGuard`)
+  * **Description**: Cancel a pending order (reverts and replenishes variant stock levels, verifies user ownership).
+
+* **`PATCH /orders/:id/status`** (Guarded: `JwtAuthGuard`, `RolesGuard` - Admin Only)
+  * **Description**: Adjust order shipping/delivery status.
+  * **Request Body** (`UpdateStatusDto`):
+    ```json
+    {
+      "status": "shipped" // Options: pending, shipped, delivered, cancelled
+    }
+    ```
+
+---
+
+### 10. Shop Administration (`/admin`)
+
+* **`GET /admin/stats`** (Guarded: `JwtAuthGuard`, `RolesGuard` - Admin Only)
+  * **Description**: Fetch dashboard metrics: total system user count, total order count, accumulated revenue (total sum of `delivered` orders), and alerts listing low stock variant details (net stock < 5 items).
+
+* **`GET /admin/users`** (Guarded: `JwtAuthGuard`, `RolesGuard` - Admin Only)
+  * **Description**: Retrieve a paginated list of all system users.
+  * **Query Parameters**:
+    * `page` (number, optional, default: `1`)
+    * `limit` (number, optional, default: `10`)
+
+* **`PATCH /admin/users/:id/role`** (Guarded: `JwtAuthGuard`, `RolesGuard` - Admin Only)
+  * **Description**: Promote or demote user roles.
+  * **Request Body** (`UpdateRoleDto`):
+    ```json
+    {
+      "role": "admin" // Options: admin, user
+    }
+    ```
+
+* **`GET /admin/orders`** (Guarded: `JwtAuthGuard`, `RolesGuard` - Admin Only)
+  * **Description**: View all orders in the system (paginated).
+  * **Query Parameters**:
+    * `page` (number, optional, default: `1`)
+    * `limit` (number, optional, default: `10`)
+.
